@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f4e43" />
+  <title>Pohon Keluarga — Silsilah Offline-First</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Auth / Login Gate Screen (F1) -->
+  <div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./icon.svg" alt="Ikon Pohon Keluarga" />
+        <div>
+          <h1>Pohon Keluarga</h1>
+          <div style="font-size:0.8rem;color:var(--text-muted);">Masuk untuk mengakses & menyinkronkan silsilah</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Masuk</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Daftar Akun</button>
+      </div>
+
+      <div id="auth-alert"></div>
+
+      <form id="auth-form">
+        <div class="field" id="auth-name-field" style="display:none;">
+          <label for="auth-name">Nama Lengkap</label>
+          <input id="auth-name" type="text" placeholder="Contoh: Budi Santoso" />
+        </div>
+        <div class="field">
+          <label for="auth-email">Email</label>
+          <input id="auth-email" type="email" placeholder="nama@email.com" required />
+        </div>
+        <div class="field">
+          <label for="auth-password">Kata Sandi</label>
+          <input id="auth-password" type="password" placeholder="Minimal 6 karakter" required />
+        </div>
+        <div class="field" id="auth-gas-hint" style="font-size:0.76rem;color:var(--text-muted);margin-top:-4px;">
+          Jika backend Google Apps Script belum terhubung, akun disimpan lokal di perangkat (mendukung login offline).
+        </div>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary" style="width:100%;padding:10px;">Masuk</button>
+      </form>
+
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+        <button type="button" id="btn-auth-guest" class="btn" style="width:100%;">
+          Lanjut Mode Lokal / Demo Tanpa Login
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="Ikon Pohon Keluarga" />
+        <div class="brand-text">
+          <h1 id="tree-title">Pohon Keluarga</h1>
+          <div class="subtitle" id="tree-subtitle">Silsilah dari bawah ke atas · Offline-First</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="user-pill" class="user-pill" style="display:none;">
+          <span id="user-pill-name">Tamu</span>
+          <span id="user-pill-role" class="role-badge">Lokal</span>
+          <button id="btn-logout" class="btn btn-sm" style="padding:2px 7px;border-radius:6px;" title="Keluar / Ganti Akun">Keluar</button>
+        </span>
+
+        <button id="sync-pill" class="status-pill local" title="Klik untuk sinkronisasi manual atau lihat antrean">
+          <span class="dot"></span>
+          <span id="sync-pill-text">Mode Lokal</span>
+        </button>
+
+        <button id="btn-sim-offline" class="btn btn-sm" title="Uji mode offline dan lihat antrean sinkronisasi otomatis">
+          Simulasi Offline
+        </button>
+
+        <select id="font-scale-select" class="btn btn-sm" aria-label="Ukuran huruf" title="Ukuran huruf untuk kenyamanan membaca">
+          <option value="normal">A Normal</option>
+          <option value="large">A+ Besar</option>
+          <option value="xlarge">A++ Sesepuh</option>
+        </select>
+
+        <button id="btn-lang-toggle" class="btn btn-sm" title="Ganti Bahasa / Switch Language">ID</button>
+      </div>
+    </header>
+
+    <!-- Offline Banner -->
+    <div id="offline-banner" class="offline-banner">
+      <span id="offline-banner-text">Anda sedang offline. Semua perubahan tetap tersimpan aman di perangkat dan akan otomatis terkirim saat internet kembali.</span>
+      <span id="offline-queue-badge">0 menunggu</span>
+    </div>
+
+    <!-- Navigation Subbar -->
+    <nav class="subbar">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="tree" data-i18n="tabTree">Pohon</button>
+        <button class="tab" data-tab="list" data-i18n="tabList">Anggota</button>
+        <button class="tab" data-tab="lineage" data-i18n="tabLineage">Cek Silsilah & KTP</button>
+        <button class="tab" data-tab="relation" data-i18n="tabRelation">Cek Hubungan</button>
+        <button class="tab" data-tab="history" data-i18n="tabHistory">Riwayat & Sinkron</button>
+        <button class="tab" data-tab="settings" data-i18n="tabSettings">Pengaturan</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div class="search-box">
+          <span>🔍</span>
+          <input id="search-input" type="search" placeholder="Cari nama, panggilan, marga..." data-i18n-placeholder="searchPlaceholder" />
+        </div>
+        <button id="btn-add-root-or-person" class="btn btn-primary btn-sm" data-i18n="btnAddMember">+ Tambah Anggota</button>
+      </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Tab 1: Tree Canvas -->
+      <section id="view-tree" class="view-panel active">
+        <div id="tree-stage" class="tree-stage">
+          <svg id="tree-svg" class="tree-svg"></svg>
+          <div id="tree-bands"></div>
+          <div id="tree-nodes"></div>
+        </div>
+
+        <div class="canvas-hint" id="canvas-hint">
+          Geser kanvas untuk menjelajah · Klik <b>+ Orang Tua</b> di atas kartu untuk naik ke generasi atas
+        </div>
+
+        <div class="canvas-controls">
+          <button class="btn btn-icon" id="btn-zoom-in" title="Perbesar">＋</button>
+          <button class="btn btn-icon" id="btn-zoom-out" title="Perkecil">－</button>
+          <button class="btn btn-icon" id="btn-zoom-fit" title="Pusatkan pohon">◎</button>
+          <button class="btn btn-icon" id="btn-print-tree" title="Cetak / Simpan PDF">🖨</button>
+        </div>
+
+        <!-- Detail Drawer -->
+        <aside id="person-drawer" class="drawer" aria-label="Detail anggota">
+          <div class="drawer-header">
+            <h2 id="drawer-title">Detail Anggota</h2>
+            <button id="btn-close-drawer" class="btn btn-sm">✕</button>
+          </div>
+          <div class="drawer-body" id="drawer-body"></div>
+        </aside>
+      </section>
+
+      <!-- Tab 2: Member Directory -->
+      <section id="view-list" class="view-panel">
+        <div class="panel-container">
+          <div class="stat-row" id="summary-stats"></div>
+          <div class="card-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h2 style="margin:0;" data-i18n="listTitle">Daftar Anggota Keluarga</h2>
+              <button class="btn btn-primary btn-sm" id="btn-add-from-list">+ Tambah Anggota</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="member-table" id="member-table">
+                <thead>
+                  <tr>
+                    <th>Nama</th>
+                    <th>Generasi</th>
+                    <th>Lahir / Wafat</th>
+                    <th>Tempat</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="member-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Auto Lineage Checker & OCR KTP (v2) -->
+      <section id="view-lineage" class="view-panel">
+        <div class="panel-container">
+          <div class="card-box">
+            <h2>Cek Otomatis Urutan Silsilah (v2)</h2>
+            <p style="color:var(--text-muted); margin-top:-6px;">
+              Ketik <b>Nama Lengkap</b> (dan opsional <b>Tanggal/Tahun Lahir</b>), atau <b>Scan Foto KTP</b> untuk melihat urutan silsilah lengkap ke atas (leluhur) maupun ke bawah (keturunan) secara otomatis.
+            </p>
+
+            <div class="ocr-box">
+              <div style="font-weight:700; color:var(--primary); margin-bottom:6px;">
+                Scan OCR KTP (Diproses Lokal — Privasi Aman)
+              </div>
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+                Foto KTP diproses di perangkat Anda (Tesseract.js) dan tidak dikirim ke Spreadsheet. NIK disamarkan otomatis sesuai UU PDP No. 27/2022.
+              </div>
+              <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                  Pilih Foto KTP / Kamera
+                  <input id="lineage-ktp-input" type="file" accept="image/*" capture="environment" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-sm" id="btn-toggle-paste-ktp">Tempel Teks KTP (Mode Offline)</button>
+              </div>
+              <img id="lineage-ktp-preview" class="ocr-preview-img" alt="Pratinjau KTP" />
+              <div id="lineage-ocr-status" class="ocr-progress"></div>
+
+              <div id="paste-ktp-panel" style="display:none; margin-top:10px; text-align:left;">
+                <textarea id="paste-ktp-text" rows="4" placeholder="Tempel teks hasil pembacaan KTP di sini (misal dari Google Lens), lalu klik Ekstrak...&#10;Nama : BUDI SANTOSO&#10;Tempat/Tgl Lahir : YOGYAKARTA, 12-04-1995&#10;Jenis Kelamin : LAKI-LAKI" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:9px;"></textarea>
+                <button type="button" id="btn-parse-pasted-ktp" class="btn btn-sm btn-accent" style="margin-top:6px;">Ekstrak Data KTP</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="lineage-name-input">Nama Lengkap</label>
+                <input id="lineage-name-input" type="text" placeholder="Contoh: Budi Santoso" />
+              </div>
+              <div class="field">
+                <label for="lineage-dob-input">Tanggal / Tahun Lahir (opsional)</label>
+                <input id="lineage-dob-input" type="text" placeholder="1995-04-12 atau 12-04-1995 atau 1995" />
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-check-lineage" class="btn btn-primary">Cek Urutan Silsilah</button>
+              <button id="btn-add-from-ocr" class="btn btn-accent" style="display:none;">+ Tambahkan Data KTP ke Pohon</button>
+            </div>
+
+            <div id="lineage-ocr-parsed-info" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="lineage-results"></div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Relationship Checker (F8) -->
+      <section id="view-relation" class="view-panel">
+        <div class="panel-container">
+          <div class="card-box">
+            <h2 data-i18n="relTitle">Cek Hubungan Kekerabatan</h2>
+            <p style="color:var(--text-muted); margin-top:-6px;">
+              Pilih dua anggota untuk mengetahui hubungan langsung maupun tidak langsung beserta jalurnya di pohon keluarga.
+            </p>
+            <div class="grid-2" style="margin-top:14px;">
+              <div class="field">
+                <label for="rel-person-a">Orang Pertama (Dari)</label>
+                <select id="rel-person-a"></select>
+              </div>
+              <div class="field">
+                <label for="rel-person-b">Orang Kedua (Hubungannya dengan)</label>
+                <select id="rel-person-b"></select>
+              </div>
+            </div>
+            <button id="btn-check-rel" class="btn btn-primary">Cek Hubungan</button>
+            <div id="rel-result" style="margin-top:16px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Audit Log & Sync Queue (F10 + Offline Sync) -->
+      <section id="view-history" class="view-panel">
+        <div class="panel-container">
+          <div class="card-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <h2 style="margin:0;">Status Sinkronisasi Offline</h2>
+              <button id="btn-sync-now" class="btn btn-primary btn-sm">Sinkronkan Sekarang</button>
+            </div>
+            <div id="sync-summary" style="margin-top:12px;"></div>
+            <div id="queue-list" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="card-box">
+            <h2 style="margin-top:0;">Riwayat Perubahan (Audit Log)</h2>
+            <div id="audit-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 6: Settings, Backend Connection & Export -->
+      <section id="view-settings" class="view-panel">
+        <div class="panel-container">
+          <div class="card-box">
+            <h2>Koneksi Backend Google Apps Script (Spreadsheet)</h2>
+            <p style="color:var(--text-muted); margin-top:-6px;">
+              Frontend ini berjalan di GitHub Pages dan menyimpan data secara lokal (IndexedDB).
+              Masukkan URL Web App Google Apps Script (berakhiran <code>/exec</code>) agar perubahan otomatis tersinkron ke Google Spreadsheet saat online.
+            </p>
+            <div class="field">
+              <label for="setting-tree-name">Nama Pohon Keluarga</label>
+              <input id="setting-tree-name" type="text" placeholder="Contoh: Keluarga Besar Wijaya" />
+            </div>
+            <div class="field">
+              <label for="setting-gas-url">URL Web App Google Apps Script</label>
+              <input id="setting-gas-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-save-settings" class="btn btn-primary">Simpan Pengaturan</button>
+              <button id="btn-test-gas" class="btn">Uji Koneksi</button>
+              <button id="btn-push-all" class="btn btn-accent">Unggah Semua Data Lokal ke Sheet</button>
+            </div>
+            <div id="gas-test-result" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card-box">
+            <h2>Akun & Kolaborator</h2>
+            <p style="color:var(--text-muted); margin-top:-6px;">
+              Pengguna pertama yang mendaftar lewat backend GAS menjadi <b>Pemilik</b>, pendaftar berikutnya menjadi <b>Editor</b> (peran bisa diubah langsung di sheet <code>Users</code> menjadi <code>Pembaca</code>).
+            </p>
+            <button id="btn-open-auth-settings" class="btn">Buka Layar Login / Ganti Akun</button>
+          </div>
+
+          <div class="card-box">
+            <h2>Ekspor & Cadangan Data (F9)</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-export-gedcom" class="btn">Ekspor GEDCOM (.ged)</button>
+              <button id="btn-export-json" class="btn">Ekspor Cadangan JSON</button>
+              <label class="btn" style="cursor:pointer;">
+                Impor JSON
+                <input id="input-import-json" type="file" accept=".json" style="display:none;" />
+              </label>
+              <button id="btn-print-settings" class="btn">Cetak Pohon / PDF</button>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <h2>Data Contoh & Reset Lokal</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-load-demo" class="btn">Muat Contoh 3 Generasi</button>
+              <button id="btn-clear-local" class="btn btn-danger">Kosongkan Data Lokal</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add/Edit Person & Relationship -->
+  <div id="person-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="person-modal-title">Tambah Anggota</h2>
+        <button id="btn-close-person-modal" class="btn btn-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="person-modal-alert"></div>
+
+        <!-- Quick OCR KTP bar inside Add/Edit modal -->
+        <div style="background:#f3f9f6;border:1px solid #bdd6cc;border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.8rem;font-weight:600;color:var(--primary);">Isi otomatis dari foto KTP?</span>
+          <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+            Scan OCR KTP
+            <input id="modal-ktp-input" type="file" accept="image/*" capture="environment" style="display:none;" />
+          </label>
+        </div>
+        <div id="modal-ocr-status" style="font-size:0.78rem;color:var(--primary);margin-top:-6px;margin-bottom:8px;"></div>
+
+        <form id="person-form">
+          <input type="hidden" id="pf-id" />
+          <input type="hidden" id="pf-mode" />
+          <input type="hidden" id="pf-target-id" />
+
+          <div id="pf-relation-box" class="field" style="display:none;">
+            <label for="pf-relation-type">Jenis Hubungan</label>
+            <select id="pf-relation-type">
+              <option value="kandung">Kandung</option>
+              <option value="angkat">Angkat</option>
+              <option value="tiri">Tiri</option>
+              <option value="asuh">Asuh</option>
+            </select>
+          </div>
+
+          <div class="field" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="pf-unknown" style="width:auto;" />
+            <label for="pf-unknown" style="margin:0; cursor:pointer;">Data belum diketahui (kotak kosong sementara)</label>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="pf-fullName">Nama Lengkap *</label>
+              <input id="pf-fullName" type="text" placeholder="Contoh: Ahmad Wijaya" />
+            </div>
+            <div class="field">
+              <label for="pf-nickname">Nama Panggilan</label>
+              <input id="pf-nickname" type="text" placeholder="Contoh: Mbah Ahmad" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="pf-gender">Jenis Kelamin</label>
+              <select id="pf-gender">
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+                <option value="X">Belum diketahui</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pf-title">Gelar (opsional)</label>
+              <input id="pf-title" type="text" placeholder="H. / Ir. / Dr." />
+            </div>
+            <div class="field">
+              <label for="pf-clan">Marga (opsional)</label>
+              <input id="pf-clan" type="text" placeholder="Contoh: Nasution" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="pf-birthDate">Tanggal / Tahun Lahir</label>
+              <input id="pf-birthDate" type="text" placeholder="1965-04-12 atau ~1940" />
+            </div>
+            <div class="field">
+              <label for="pf-birthPlace">Tempat Lahir</label>
+              <input id="pf-birthPlace" type="text" placeholder="Contoh: Yogyakarta" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pf-parentSuffix">Bin / Binti (opsional)</label>
+            <input id="pf-parentSuffix" type="text" placeholder="bin Ahmad / binti Darto" />
+          </div>
+
+          <div class="field" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="pf-isAlive" checked style="width:auto;" />
+            <label for="pf-isAlive" style="margin:0; cursor:pointer;">Masih hidup</label>
+          </div>
+
+          <div id="pf-death-fields" class="grid-2" style="display:none;">
+            <div class="field">
+              <label for="pf-deathDate">Tanggal / Tahun Wafat</label>
+              <input id="pf-deathDate" type="text" placeholder="2020-08-19 atau 2020" />
+            </div>
+            <div class="field">
+              <label for="pf-burialPlace">Lokasi Makam</label>
+              <input id="pf-burialPlace" type="text" placeholder="Contoh: TPU Imogiri" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="pf-bio">Catatan / Cerita Singkat</label>
+            <textarea id="pf-bio" rows="2" placeholder="Informasi singkat atau sumber cerita keluarga"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-person-modal" class="btn">Batal</button>
+        <button id="btn-save-person" class="btn btn-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Onboarding Wizard (Bottom-Up Start) -->
+  <div id="welcome-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Selamat Datang di Pohon Keluarga</h2>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0;">
+          Susun silsilah keluarga secara <b>dari bawah ke atas</b> — mulai dari generasi termuda (diri sendiri, anak, atau cucu), lalu tambahkan orang tua dan kakek-nenek bertahap.
+        </p>
+        <div class="alert alert-info">
+          <b>Baru di v2:</b> Dilengkapi <b>Login/Daftar akun</b>, input otomatis dengan <b>Scan OCR KTP</b>, serta tab <b>Cek Silsilah & KTP</b> untuk mencari urutan silsilah dari Nama Lengkap & Tanggal Lahir.
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+          <button id="btn-welcome-demo" class="btn btn-primary" style="padding:12px;">
+            Muat Contoh Keluarga (3 Generasi) — Cepat Dicoba
+          </button>
+          <button id="btn-welcome-fresh" class="btn" style="padding:12px;">
+            Mulai Pohon Baru dari Orang Awal (Generasi 1)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="./db.js"></script>
+  <script src="./graph.js"></script>
+  <script src="./ocr.js"></script>
+  <script src="./export.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
