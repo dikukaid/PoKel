@@ -97,8 +97,8 @@
 
     parentChild.forEach((e) => {
       if (!byId.has(e.parentId) || !byId.has(e.childId)) return;
-      parentsOf.get(e.childId).push({ id: e.parentId, relationType: e.relationType || 'kandung', edgeId: e.id });
-      childrenOf.get(e.parentId).push({ id: e.childId, relationType: e.relationType || 'kandung', edgeId: e.id });
+      parentsOf.get(e.childId).push({ id: e.parentId, relationType: e.relationType || 'kandung', custody: e.custody || 'keduanya', edgeId: e.id });
+      childrenOf.get(e.parentId).push({ id: e.childId, relationType: e.relationType || 'kandung', custody: e.custody || 'keduanya', edgeId: e.id });
     });
 
     unions.forEach((u) => {
@@ -476,24 +476,99 @@
       });
     });
 
-    const edges = [];
-    parentChild.forEach((e) => {
-      const pp = pos.get(e.parentId);
-      const cp = pos.get(e.childId);
-      if (!pp || !cp) return;
-      edges.push({ id: e.id, from: pp, to: cp, relationType: e.relationType || 'kandung' });
-    });
-
+    const unionByPair = new Map();
     const unionLines = [];
     const seenPairs = new Set();
     unions.forEach((u) => {
       const key = [u.partner1Id, u.partner2Id].sort().join('|');
       if (seenPairs.has(key)) return;
       seenPairs.add(key);
+      unionByPair.set(key, u);
       const p1 = pos.get(u.partner1Id);
       const p2 = pos.get(u.partner2Id);
       if (!p1 || !p2) return;
-      unionLines.push({ id: u.id, p1, p2, status: u.status || 'menikah' });
+      unionLines.push({ id: u.id, partner1Id: u.partner1Id, partner2Id: u.partner2Id, p1, p2, status: u.status || 'menikah', startDate: u.startDate || '', endDate: u.endDate || '' });
+    });
+
+    // Kelompokkan anak berdasarkan pasangan orang tua (milik bersama Ayah & Ibu)
+    const edges = [];
+    const childParentMap = new Map();
+    parentChild.forEach((e) => {
+      if (!pos.has(e.parentId) || !pos.has(e.childId)) return;
+      if (!childParentMap.has(e.childId)) childParentMap.set(e.childId, []);
+      childParentMap.get(e.childId).push(e);
+    });
+
+    childParentMap.forEach((pEdges, childId) => {
+      const cp = pos.get(childId);
+      if (!cp) return;
+      if (pEdges.length >= 2) {
+        // Cari dua orang tua yang memiliki union (atau 2 orang tua pertama)
+        let pairUnion = null;
+        let eA = pEdges[0];
+        let eB = pEdges[1];
+        for (let i = 0; i < pEdges.length; i++) {
+          for (let j = i + 1; j < pEdges.length; j++) {
+            const k = [pEdges[i].parentId, pEdges[j].parentId].sort().join('|');
+            if (unionByPair.has(k)) {
+              pairUnion = unionByPair.get(k);
+              eA = pEdges[i];
+              eB = pEdges[j];
+              break;
+            }
+          }
+          if (pairUnion) break;
+        }
+        const pA = pos.get(eA.parentId);
+        const pB = pos.get(eB.parentId);
+        const objA = adj.byId.get(eA.parentId);
+        const objB = adj.byId.get(eB.parentId);
+        const relType = (eA.relationType === 'kandung' && eB.relationType === 'kandung') ? 'kandung' : (eA.relationType || eB.relationType);
+
+        // Status hak asuh jika bercerai
+        const isDivorced = pairUnion && pairUnion.status === 'cerai';
+        const custodyVal = eA.custody && eA.custody !== 'keduanya'
+          ? eA.custody
+          : (eB.custody && eB.custody !== 'keduanya' ? eB.custody : 'keduanya');
+
+        let originX = (pA.cx + pB.cx) / 2;
+        let originY = (pA.cy + pB.cy) / 2; // tepat di garis tengah penghubung Ayah & Ibu
+        let custodyLabel = '';
+        let style = isDivorced ? 'divorced-shared' : 'married-center';
+
+        if (isDivorced && (custodyVal === 'ayah' || custodyVal === 'ibu')) {
+          const targetGender = custodyVal === 'ayah' ? 'L' : 'P';
+          const chosenPos = (objA && objA.gender === targetGender) ? pA : ((objB && objB.gender === targetGender) ? pB : null);
+          if (chosenPos) {
+            originX = chosenPos.cx;
+            originY = chosenPos.cy + 53;
+            custodyLabel = custodyVal === 'ayah' ? 'Ikut Ayah' : 'Ikut Ibu';
+            style = 'divorced-custody';
+          }
+        }
+
+        edges.push({
+          id: `JOINT_${childId}`,
+          from: { cx: originX, cy: originY },
+          to: { cx: cp.cx, cy: cp.cy - 53 },
+          relationType: relType,
+          style,
+          custodyLabel,
+          isCenter: style === 'married-center' || style === 'divorced-shared'
+        });
+      } else {
+        const e = pEdges[0];
+        const pp = pos.get(e.parentId);
+        edges.push({
+          id: e.id,
+          from: { cx: pp.cx, cy: pp.cy + 53 },
+          to: { cx: cp.cx, cy: cp.cy - 53 },
+          relationType: e.relationType || 'kandung',
+          style: 'single',
+          custodyLabel: '',
+          isCenter: false
+        });
+      }
     });
 
     return { nodes, edges, unionLines, genBands, width, height, gens, adj };
