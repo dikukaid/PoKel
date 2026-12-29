@@ -1,39 +1,40 @@
-# Panduan Deploy: Aplikasi PoKel (Pohon Keluarga) (Offline-First)
+[README.md](https://github.com/user-attachments/files/36977984/README.md)
+# Panduan Deploy: Aplikasi PoKel {POHON KELUARGA} (Offline-First)
 
 Arsitektur aplikasi ini mengikuti PRD v1 dengan alur **dari bawah ke atas** (mulai dari Generasi 1 / orang awal, lalu naik ke orang tua, kakek-nenek, buyut, dan seterusnya):
 
-* **Frontend:** GitHub Pages (HTML/CSS/JS + PWA Service Worker + IndexedDB)
-* **Backend:** Google Apps Script Web App (`backend/Code.gs`)
-* **Database:** Google Spreadsheet (sheet `Persons`, `ParentChild`, `Unions`, `Users`, `AuditLog`, `Meta`)
+- **Frontend:** GitHub Pages (HTML/CSS/JS + PWA Service Worker + IndexedDB)
+- **Backend:** Google Apps Script Web App (`backend/Code.gs`)
+- **Database:** Google Spreadsheet (sheet `Persons`, `ParentChild`, `Unions`, `Users`, `AuditLog`, `Meta`)
 
 ## 1. Setup Database & Backend (Google Spreadsheet + Apps Script)
 
-1. Buka [Google Sheets](https://www.google.com/search?q=https%3A%2F%2Fsheets.google.com) dan buat spreadsheet baru (misalnya: **DB Pohon Keluarga**).
+1. Buka [Google Sheets](https://sheets.google.com) dan buat spreadsheet baru (misalnya: **DB Pohon Keluarga**).
 2. Di spreadsheet tersebut, klik menu **Ekstensi → Apps Script**.
 3. Hapus seluruh isi bawaan `Code.gs`, lalu salin seluruh isi file `backend/Code.gs` ke editor Apps Script.
 4. Simpan proyek (`Ctrl + S` / `Cmd + S`).
 5. Pada dropdown fungsi di toolbar atas, pilih **`setupDatabase`**, lalu klik **Jalankan (Run)**.
-   * Izinkan akses (Review permissions → Advanced → Go to project → Allow).
-   * Cek kembali spreadsheet: 6 sheet (`Persons`, `ParentChild`, `Unions`, `Users`, `AuditLog`, `Meta`) otomatis terbuat dengan header rapi.
+   - Izinkan akses (Review permissions → Advanced → Go to project → Allow).
+   - Cek kembali spreadsheet: 6 sheet (`Persons`, `ParentChild`, `Unions`, `Users`, `AuditLog`, `Meta`) otomatis terbuat dengan header rapi.
 6. Klik tombol **Terapkan (Deploy) → Deployment baru (New deployment)**:
-   * Jenis: **Aplikasi Web (Web app)**
-   * Jalankan sebagai: **Saya (Me)**
-   * Yang memiliki akses: **Siapa saja (Anyone)**
+   - Jenis: **Aplikasi Web (Web app)**
+   - Jalankan sebagai: **Saya (Me)**
+   - Yang memiliki akses: **Siapa saja (Anyone)**
 7. Klik **Terapkan**, lalu **salin URL Web App** yang berakhiran `/exec`.
 
 ## 2. Deploy Frontend ke GitHub Pages
 
 1. Buat repositori publik baru di GitHub (misalnya `pohon-keluarga`).
 2. Unggah seluruh isi folder `frontend/` ke **root** repositori:
-   * `index.html`
-   * `styles.css`
-   * `db.js`
-   * `graph.js`
-   * `export.js`
-   * `app.js`
-   * `sw.js`
-   * `manifest.json`
-   * `icon.svg`
+   - `index.html`
+   - `styles.css`
+   - `db.js`
+   - `graph.js`
+   - `export.js`
+   - `app.js`
+   - `sw.js`
+   - `manifest.json`
+   - `icon.svg`
 3. Buka tab **Settings → Pages** di repositori GitHub Anda.
 4. Pada bagian **Build and deployment → Source**, pilih **Deploy from a branch**.
 5. Pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
@@ -50,10 +51,10 @@ Arsitektur aplikasi ini mengikuti PRD v1 dengan alur **dari bawah ke atas** (mul
 
 ## 4. Cara Kerja Mode Offline & Sinkronisasi Otomatis
 
-* **Tersimpan Lokal:** Setiap kali Anda menambah, mengubah, atau menghapus anggota/relasi, data langsung tersimpan di **IndexedDB** browser dan masuk ke antrean **`syncQueue`**.
-* **Tanpa Internet:** Anda tetap bisa membuka aplikasi (berkat Service Worker `sw.js`), melihat pohon, mencari nama, mengecek hubungan, dan menambah/mengedit data.
-* **Auto-Sync Saat Online:** Begitu jaringan kembali (`online` event browser), atau setiap 45 detik saat online, aplikasi otomatis mengirim seluruh antrean ke endpoint `syncBatch` Apps Script secara **idempoten** (menggunakan `opId` unik agar tidak ada data ganda saat retry), lalu menarik perubahan terbaru dari Spreadsheet menggunakan resolusi konflik **Last-Write-Wins** (`updatedAt`).
-* **Tips Pengujian Cepat:** Klik tombol **Simulasi Offline** di bilah atas, tambah/edit beberapa anggota, lihat badge antrean bertambah di tab **Riwayat & Sinkron**, lalu klik **Kembali Online**.
+- **Tersimpan Lokal:** Setiap kali Anda menambah, mengubah, atau menghapus anggota/relasi, data langsung tersimpan di **IndexedDB** browser dan masuk ke antrean **`syncQueue`**.
+- **Tanpa Internet:** Anda tetap bisa membuka aplikasi (berkat Service Worker `sw.js`), melihat pohon, mencari nama, mengecek hubungan, dan menambah/mengedit data.
+- **Auto-Sync Saat Online:** Begitu jaringan kembali (`online` event browser), atau setiap 45 detik saat online, aplikasi otomatis mengirim seluruh antrean ke endpoint `syncBatch` Apps Script secara **idempoten** (menggunakan `opId` unik agar tidak ada data ganda saat retry), lalu menarik perubahan terbaru dari Spreadsheet menggunakan resolusi konflik **Last-Write-Wins** (`updatedAt`).
+- **Tips Pengujian Cepat:** Klik tombol **Simulasi Offline** di bilah atas, tambah/edit beberapa anggota, lihat badge antrean bertambah di tab **Riwayat & Sinkron**, lalu klik **Kembali Online**.
 
 ## 5. Fitur PRD yang Sudah Terimplementasi
 
@@ -74,11 +75,11 @@ Arsitektur aplikasi ini mengikuti PRD v1 dengan alur **dari bawah ke atas** (mul
 
 ## 6. Pembaruan v2: Login, OCR KTP & Cek Otomatis Urutan Silsilah
 
-* **Login & Daftar Akun (F1):** Tersedia layar Masuk/Daftar dengan hash **SHA-256** yang terhubung ke sheet `Users` di Google Apps Script. Kredensial juga disimpan aman di cache lokal (IndexedDB) sehingga pengguna tetap bisa login kembali saat **offline**. Peran `Pembaca` otomatis menjadi *read-only* (hanya lihat).
-* **Input & Cek Menggunakan OCR KTP:**
-  * Diproses **100% di browser** pengguna menggunakan `Tesseract.js` — foto KTP **tidak** dikirim ke Google Spreadsheet dan NIK langsung disamarkan sesuai kepatuhan **UU PDP No. 27 Tahun 2022**.
-  * Saat offline atau gagal memuat CDN OCR, pengguna tetap bisa menempel teks hasil baca KTP (mis. dari Google Lens) dan menekan **Ekstrak Data KTP**.
-  * Tersedia di dua tempat: tombol **Scan OCR KTP** di dalam form *Tambah/Ubah Anggota*, dan di tab **Cek Silsilah & KTP**.
-* **Cek Otomatis Urutan Silsilah (v2):**
-  * Cari anggota berdasarkan **Nama Lengkap** dan opsional **Tanggal / Tahun Lahir** (manual atau hasil OCR KTP).
-  * Menampilkan skor kecocokan, **urutan silsilah ke atas** (Orang Tua → Kakek & Nenek → Buyut → Canggah → dst.), **urutan silsilah ke bawah** (Anak → Cucu → Cicit), pasangan, saudara, dan hubungan otomatis dengan Generasi 1.
+- **Login & Daftar Akun (F1):** Tersedia layar Masuk/Daftar dengan hash **SHA-256** yang terhubung ke sheet `Users` di Google Apps Script. Kredensial juga disimpan aman di cache lokal (IndexedDB) sehingga pengguna tetap bisa login kembali saat **offline**. Peran `Pembaca` otomatis menjadi *read-only* (hanya lihat).
+- **Input & Cek Menggunakan OCR KTP:**
+  - Diproses **100% di browser** pengguna menggunakan `Tesseract.js` — foto KTP **tidak** dikirim ke Google Spreadsheet dan NIK langsung disamarkan sesuai kepatuhan **UU PDP No. 27 Tahun 2022**.
+  - Saat offline atau gagal memuat CDN OCR, pengguna tetap bisa menempel teks hasil baca KTP (mis. dari Google Lens) dan menekan **Ekstrak Data KTP**.
+  - Tersedia di dua tempat: tombol **Scan OCR KTP** di dalam form *Tambah/Ubah Anggota*, dan di tab **Cek Silsilah & KTP**.
+- **Cek Otomatis Urutan Silsilah (v2):**
+  - Cari anggota berdasarkan **Nama Lengkap** dan opsional **Tanggal / Tahun Lahir** (manual atau hasil OCR KTP).
+  - Menampilkan skor kecocokan, **urutan silsilah ke atas** (Orang Tua → Kakek & Nenek → Buyut → Canggah → dst.), **urutan silsilah ke bawah** (Anak → Cucu → Cicit), pasangan, saudara, dan hubungan otomatis dengan Generasi 1.
