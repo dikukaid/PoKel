@@ -315,23 +315,51 @@
     svg.setAttribute('height', layout.height);
 
     let svgHtml = '';
+    // Garis pasangan (menikah / wafat / cerai putus-putus + label Cerai)
     layout.unionLines.forEach((ul) => {
       const y = ul.p1.cy;
-      const dash = ul.status === 'cerai' ? 'stroke-dasharray="6,4"' : '';
-      const color = ul.status === 'wafat' ? '#8b8579' : '#b87333';
-      svgHtml += `<line x1="${ul.p1.cx}" y1="${y}" x2="${ul.p2.cx}" y2="${y}" stroke="${color}" stroke-width="2.5" ${dash} />`;
-      svgHtml += `<circle cx="${(ul.p1.cx + ul.p2.cx) / 2}" cy="${y}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5" />`;
+      const midX = (ul.p1.cx + ul.p2.cx) / 2;
+      if (ul.status === 'cerai') {
+        svgHtml += `<line x1="${ul.p1.cx}" y1="${y}" x2="${ul.p2.cx}" y2="${y}" stroke="#b42318" stroke-width="2.5" stroke-dasharray="7,5" />`;
+        svgHtml += `<rect x="${midX - 22}" y="${y - 10}" width="44" height="19" rx="9" fill="#feeceb" stroke="#b42318" stroke-width="1.2" />`;
+        svgHtml += `<text x="${midX}" y="${y + 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#b42318">Cerai</text>`;
+      } else {
+        const color = ul.status === 'wafat' ? '#8b8579' : '#b87333';
+        svgHtml += `<line x1="${ul.p1.cx}" y1="${y}" x2="${ul.p2.cx}" y2="${y}" stroke="${color}" stroke-width="2.8" />`;
+        svgHtml += `<circle cx="${midX}" cy="${y}" r="5" fill="${color}" stroke="#fff" stroke-width="1.8" />`;
+      }
     });
 
+    // Garis keturunan: jika menikah turun tepat dari TENGAH Ayah & Ibu (milik bersama)
     layout.edges.forEach((ed) => {
       const x1 = ed.from.cx;
-      const y1 = ed.from.cy + 53;
+      const y1 = ed.from.cy;
       const x2 = ed.to.cx;
-      const y2 = ed.to.cy - 53;
-      const midY = (y1 + y2) / 2;
-      const dash = ed.relationType !== 'kandung' ? 'stroke-dasharray="5,4"' : '';
-      const stroke = ed.relationType === 'kandung' ? '#6a8279' : '#a16207';
-      svgHtml += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="2" ${dash} />`;
+      const y2 = ed.to.cy;
+      const barY = y1 + (y2 - y1) * (ed.isCenter ? 0.62 : 0.48);
+
+      let stroke = '#3f6e60';
+      let dash = '';
+      if (ed.relationType !== 'kandung') {
+        stroke = '#a16207';
+        dash = 'stroke-dasharray="5,4"';
+      } else if (ed.style === 'divorced-shared') {
+        stroke = '#8b5e57';
+        dash = 'stroke-dasharray="5,4"';
+      } else if (ed.style === 'divorced-custody') {
+        stroke = '#b42318';
+        dash = 'stroke-dasharray="6,4"';
+      }
+
+      svgHtml += `<path d="M ${x1} ${y1} L ${x1} ${barY} L ${x2} ${barY} L ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" ${dash} />`;
+
+      if (ed.custodyLabel) {
+        const lx = (x1 + x2) / 2;
+        const ly = barY;
+        const w = 62;
+        svgHtml += `<rect x="${lx - w / 2}" y="${ly - 9}" width="${w}" height="18" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1" />`;
+        svgHtml += `<text x="${lx}" y="${ly + 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">${ed.custodyLabel}</text>`;
+      }
     });
     svg.innerHTML = svgHtml;
 
@@ -382,6 +410,12 @@
           <div class="card-footer">
             <span>${escapeHtml(G.formatYears(p))}</span>
             <span>
+              ${(() => {
+                const pEdges = (state.snap.parentChild || []).filter((e) => e.childId === p.id);
+                const c = pEdges.find((e) => e.custody === 'ayah' || e.custody === 'ibu');
+                if (c) return `<span class="chip" style="background:#fef3c7;color:#92400e;">${c.custody === 'ayah' ? 'Ikut Ayah' : 'Ikut Ibu'}</span> `;
+                return '';
+              })()}
               ${p.id === rootId ? '<span class="chip chip-root">Gen 1</span>' : ''}
               ${p.isUnknown ? '' : (p.isAlive ? '<span class="chip chip-alive">Hidup</span>' : '<span class="chip chip-deceased">Wafat</span>')}
             </span>
@@ -474,15 +508,15 @@
       <h3 style="font-size:0.88rem;margin:10px 0 6px;">Orang Tua (${parents.length})</h3>
       ${parents.length ? parents.map((x) => `
         <div class="rel-list-item">
-          <span style="cursor:pointer;font-weight:600;" data-jump="${x.person.id}">${escapeHtml(G.formatDisplayName(x.person))} <small style="color:var(--text-muted);">(${x.edge.relationType})</small></span>
+          <span style="cursor:pointer;font-weight:600;" data-jump="${x.person.id}">${escapeHtml(G.formatDisplayName(x.person))} <small style="color:var(--text-muted);">(${x.edge.relationType}${x.edge.custody === 'ayah' ? ' · Ikut Ayah' : x.edge.custody === 'ibu' ? ' · Ikut Ibu' : ''})</small></span>
           ${editable ? `<button class="btn btn-sm" data-del-edge="${x.edge.edgeId}">Lepas</button>` : ''}
         </div>`).join('') : '<div style="font-size:0.8rem;color:var(--text-muted);">Belum tercatat.</div>'}
 
       <h3 style="font-size:0.88rem;margin:14px 0 6px;">Pasangan (${spouses.length})</h3>
       ${spouses.length ? spouses.map((x) => `
         <div class="rel-list-item">
-          <span style="cursor:pointer;font-weight:600;" data-jump="${x.person.id}">${escapeHtml(G.formatDisplayName(x.person))} <small style="color:var(--text-muted);">(${x.union.status})</small></span>
-          ${editable ? `<button class="btn btn-sm" data-del-union="${x.union.id}">Lepas</button>` : ''}
+          <span style="cursor:pointer;font-weight:600;" data-jump="${x.person.id}">${escapeHtml(G.formatDisplayName(x.person))} <small style="color:${x.union.status === 'cerai' ? '#b42318' : 'var(--text-muted)'};">(${x.union.status === 'cerai' ? 'Cerai' : x.union.status === 'wafat' ? 'Wafat' : 'Menikah'})</small></span>
+          ${editable ? `<span style="display:flex;gap:4px;"><button class="btn btn-sm" data-edit-union="${x.union.id}">Status</button><button class="btn btn-sm" data-del-union="${x.union.id}">Lepas</button></span>` : ''}
         </div>`).join('') : '<div style="font-size:0.8rem;color:var(--text-muted);">Belum tercatat.</div>'}
 
       <h3 style="font-size:0.88rem;margin:14px 0 6px;">Anak (${children.length})</h3>
@@ -528,6 +562,9 @@
         const edge = state.snap.parentChild.find((e) => e.id === el.getAttribute('data-del-edge'));
         if (edge) { await db.mutate('parentChild', 'DELETE', edge, 'Lepas relasi orang tua–anak'); showToast('Relasi dilepas.'); }
       };
+    });
+    body.querySelectorAll('[data-edit-union]').forEach((el) => {
+      el.onclick = () => openUnionModal(el.getAttribute('data-edit-union'));
     });
     body.querySelectorAll('[data-del-union]').forEach((el) => {
       el.onclick = async () => {
@@ -775,6 +812,13 @@
     document.getElementById('pf-unknown').checked = false;
     document.getElementById('pf-death-fields').style.display = 'none';
     relBox.style.display = (mode === 'add-parent' || mode === 'add-child') ? 'block' : 'none';
+    document.getElementById('pf-custody-wrap').style.display = (mode === 'add-child') ? 'block' : 'none';
+    document.getElementById('pf-custody').value = 'keduanya';
+    document.getElementById('pf-union-box').style.display = (mode === 'add-spouse') ? 'block' : 'none';
+    document.getElementById('pf-union-status').value = 'menikah';
+    document.getElementById('pf-union-start').value = '';
+    document.getElementById('pf-union-end').value = '';
+    document.getElementById('pf-union-end-wrap').style.display = 'none';
 
     const target = targetId ? state.snap.persons.find((p) => p.id === targetId) : null;
 
@@ -788,11 +832,11 @@
       document.getElementById('pf-gender').value = target.gender || 'X';
       document.getElementById('pf-title').value = target.title || '';
       document.getElementById('pf-clan').value = target.clan || '';
-      document.getElementById('pf-birthDate').value = target.birthDate || '';
+      document.getElementById('pf-birthDate').value = /^\d{4}-\d{2}-\d{2}$/.test(target.birthDate || '') ? target.birthDate : '';
       document.getElementById('pf-birthPlace').value = target.birthPlace || '';
       document.getElementById('pf-parentSuffix').value = target.parentSuffix || '';
       document.getElementById('pf-isAlive').checked = target.isAlive !== false;
-      document.getElementById('pf-deathDate').value = target.deathDate || '';
+      document.getElementById('pf-deathDate').value = /^\d{4}-\d{2}-\d{2}$/.test(target.deathDate || '') ? target.deathDate : '';
       document.getElementById('pf-burialPlace').value = target.burialPlace || '';
       document.getElementById('pf-bio').value = target.bio || '';
       document.getElementById('pf-death-fields').style.display = target.isAlive === false ? 'grid' : 'none';
@@ -866,6 +910,7 @@
     savePersonModal._dupWarned = false;
 
     const relType = document.getElementById('pf-relation-type').value || 'kandung';
+    const custody = document.getElementById('pf-custody').value || 'keduanya';
 
     if (mode === 'add-parent' && targetId) {
       const tempPersons = state.snap.persons.concat([personRecord]);
@@ -898,9 +943,19 @@
     if (mode === 'add-parent' && targetId) {
       await db.mutate('parentChild', 'CREATE', { id: window.familyUuid('PC'), parentId: personRecord.id, childId: targetId, relationType: relType }, `Tambah orang tua (${relType}) -> ${G.formatDisplayName(personRecord)}`);
     } else if (mode === 'add-child' && targetId) {
-      await db.mutate('parentChild', 'CREATE', { id: window.familyUuid('PC'), parentId: targetId, childId: personRecord.id, relationType: relType }, `Tambah anak (${relType}) -> ${G.formatDisplayName(personRecord)}`);
+      // Simpan relasi anak ke orang tua yang dipilih
+      await db.mutate('parentChild', 'CREATE', { id: window.familyUuid('PC'), parentId: targetId, childId: personRecord.id, relationType: relType, custody }, `Tambah anak (${relType}) -> ${G.formatDisplayName(personRecord)}`);
+      // Jika orang tua ini memiliki pasangan aktif (menikah), otomatis tautkan juga ke pasangannya agar anak milik bersama Ayah & Ibu!
+      const activeUnion = state.snap.unions.find((u) => (u.partner1Id === targetId || u.partner2Id === targetId) && u.status === 'menikah');
+      if (activeUnion) {
+        const spouseId = activeUnion.partner1Id === targetId ? activeUnion.partner2Id : activeUnion.partner1Id;
+        await db.mutate('parentChild', 'CREATE', { id: window.familyUuid('PC'), parentId: spouseId, childId: personRecord.id, relationType: relType, custody }, `Tautkan anak ke pasangan (milik bersama Ayah & Ibu)`);
+      }
     } else if (mode === 'add-spouse' && targetId) {
-      await db.mutate('unions', 'CREATE', { id: window.familyUuid('U'), partner1Id: targetId, partner2Id: personRecord.id, status: 'menikah', startDate: '', endDate: '', notes: '' }, `Tambah pasangan -> ${G.formatDisplayName(personRecord)}`);
+      const uStatus = document.getElementById('pf-union-status').value || 'menikah';
+      const uStart = document.getElementById('pf-union-start').value || '';
+      const uEnd = uStatus === 'menikah' ? '' : (document.getElementById('pf-union-end').value || '');
+      await db.mutate('unions', 'CREATE', { id: window.familyUuid('U'), partner1Id: targetId, partner2Id: personRecord.id, status: uStatus, startDate: uStart, endDate: uEnd, notes: '' }, `Tambah pasangan (${uStatus}) -> ${G.formatDisplayName(personRecord)}`);
     } else if (mode === 'add-sibling' && targetId) {
       const adj = G.buildAdjacency(state.snap.persons, state.snap.parentChild, state.snap.unions);
       const parents = adj.parentsOf.get(targetId) || [];
@@ -935,6 +990,79 @@
     document.getElementById('btn-lang-toggle').textContent = state.lang.toUpperCase();
     renderTree();
     renderList();
+  }
+
+  /* ================== UNION / PERCERAIAN & HAK ASUH MODAL ================== */
+  function openUnionModal(unionId) {
+    const u = state.snap.unions.find((x) => x.id === unionId);
+    if (!u) return;
+    const p1 = state.snap.persons.find((x) => x.id === u.partner1Id);
+    const p2 = state.snap.persons.find((x) => x.id === u.partner2Id);
+    document.getElementById('uf-id').value = u.id;
+    document.getElementById('union-pair-label').innerHTML = `<b>${escapeHtml(G.formatDisplayName(p1))}</b> & <b>${escapeHtml(G.formatDisplayName(p2))}</b>`;
+    document.getElementById('uf-status').value = u.status || 'menikah';
+    document.getElementById('uf-startDate').value = /^\d{4}-\d{2}-\d{2}$/.test(u.startDate || '') ? u.startDate : '';
+    document.getElementById('uf-endDate').value = /^\d{4}-\d{2}-\d{2}$/.test(u.endDate || '') ? u.endDate : '';
+    document.getElementById('uf-notes').value = u.notes || '';
+    document.getElementById('uf-end-wrap').style.display = (u.status === 'menikah') ? 'none' : 'block';
+
+    // Cari anak bersama dari pasangan ini untuk pengaturan hak asuh saat Cerai
+    const c1 = new Set(state.snap.parentChild.filter((e) => e.parentId === u.partner1Id).map((e) => e.childId));
+    const sharedChildrenIds = state.snap.parentChild.filter((e) => e.parentId === u.partner2Id && c1.has(e.childId)).map((e) => e.childId);
+    const uniqueChildren = Array.from(new Set(sharedChildrenIds)).map((cid) => state.snap.persons.find((p) => p.id === cid)).filter(Boolean);
+
+    const sec = document.getElementById('uf-children-section');
+    const listEl = document.getElementById('uf-children-list');
+    sec.style.display = (u.status === 'cerai' && uniqueChildren.length > 0) ? 'block' : 'none';
+    listEl.innerHTML = uniqueChildren.map((child) => {
+      const edge = state.snap.parentChild.find((e) => e.childId === child.id && (e.parentId === u.partner1Id || e.parentId === u.partner2Id));
+      const curCustody = (edge && edge.custody) ? edge.custody : 'keduanya';
+      return `
+        <div class="rel-list-item">
+          <span style="font-weight:600;">${escapeHtml(G.formatDisplayName(child))}</span>
+          <select class="btn btn-sm" data-custody-child="${child.id}">
+            <option value="keduanya" ${curCustody === 'keduanya' ? 'selected' : ''}>Keduanya</option>
+            <option value="ayah" ${curCustody === 'ayah' ? 'selected' : ''}>Ikut Ayah</option>
+            <option value="ibu" ${curCustody === 'ibu' ? 'selected' : ''}>Ikut Ibu</option>
+          </select>
+        </div>`;
+    }).join('');
+
+    document.getElementById('union-modal').classList.add('open');
+  }
+
+  function closeUnionModal() {
+    document.getElementById('union-modal').classList.remove('open');
+  }
+
+  async function saveUnionModal() {
+    const uid = document.getElementById('uf-id').value;
+    const u = state.snap.unions.find((x) => x.id === uid);
+    if (!u) return;
+    const status = document.getElementById('uf-status').value;
+    const updated = Object.assign({}, u, {
+      status,
+      startDate: document.getElementById('uf-startDate').value || '',
+      endDate: status === 'menikah' ? '' : (document.getElementById('uf-endDate').value || ''),
+      notes: document.getElementById('uf-notes').value.trim()
+    });
+    await db.mutate('unions', 'UPDATE', updated, `Ubah status pernikahan menjadi ${status}`);
+
+    // Simpan perubahan hak asuh anak bila bercerai
+    const selects = document.querySelectorAll('[data-custody-child]');
+    for (const sel of selects) {
+      const childId = sel.getAttribute('data-custody-child');
+      const val = status === 'cerai' ? sel.value : 'keduanya';
+      const edges = state.snap.parentChild.filter((e) => e.childId === childId && (e.parentId === u.partner1Id || e.parentId === u.partner2Id));
+      for (const e of edges) {
+        if ((e.custody || 'keduanya') !== val) {
+          await db.mutate('parentChild', 'UPDATE', Object.assign({}, e, { custody: val }), `Ubah status anak: ${val === 'ayah' ? 'Ikut Ayah' : val === 'ibu' ? 'Ikut Ibu' : 'Keduanya'}`);
+        }
+      }
+    }
+
+    closeUnionModal();
+    showToast('Status pernikahan & hak asuh anak diperbarui!');
   }
 
   function wireEvents() {
@@ -1116,6 +1244,16 @@
     document.getElementById('btn-close-drawer').onclick = closeDrawer;
     document.getElementById('btn-close-person-modal').onclick = closePersonModal;
     document.getElementById('btn-cancel-person-modal').onclick = closePersonModal;
+    document.getElementById('pf-union-status').onchange = (e) => {
+      document.getElementById('pf-union-end-wrap').style.display = e.target.value === 'menikah' ? 'none' : 'block';
+    };
+    document.getElementById('btn-close-union-modal').onclick = closeUnionModal;
+    document.getElementById('btn-cancel-union-modal').onclick = closeUnionModal;
+    document.getElementById('btn-save-union').onclick = saveUnionModal;
+    document.getElementById('uf-status').onchange = (e) => {
+      document.getElementById('uf-end-wrap').style.display = e.target.value === 'menikah' ? 'none' : 'block';
+      document.getElementById('uf-children-section').style.display = (e.target.value === 'cerai' && document.getElementById('uf-children-list').children.length > 0) ? 'block' : 'none';
+    };
     document.getElementById('btn-save-person').onclick = savePersonModal;
     document.getElementById('pf-isAlive').onchange = (e) => { document.getElementById('pf-death-fields').style.display = e.target.checked ? 'none' : 'grid'; };
     document.getElementById('pf-unknown').onchange = (e) => {
