@@ -216,7 +216,7 @@
               </div>
               <div class="field">
                 <label for="lineage-dob-input">Tanggal / Tahun Lahir (opsional)</label>
-                <input id="lineage-dob-input" type="text" placeholder="1995-04-12 atau 12-04-1995 atau 1995" />
+                <input id="lineage-dob-input" type="date" />
               </div>
             </div>
 
@@ -359,13 +359,46 @@
           <input type="hidden" id="pf-target-id" />
 
           <div id="pf-relation-box" class="field" style="display:none;">
-            <label for="pf-relation-type">Jenis Hubungan</label>
-            <select id="pf-relation-type">
-              <option value="kandung">Kandung</option>
-              <option value="angkat">Angkat</option>
-              <option value="tiri">Tiri</option>
-              <option value="asuh">Asuh</option>
-            </select>
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;">
+                <label for="pf-relation-type">Jenis Hubungan</label>
+                <select id="pf-relation-type">
+                  <option value="kandung">Kandung</option>
+                  <option value="angkat">Angkat</option>
+                  <option value="tiri">Tiri</option>
+                  <option value="asuh">Asuh</option>
+                </select>
+              </div>
+              <div class="field" id="pf-custody-wrap" style="margin-bottom:0;display:none;">
+                <label for="pf-custody">Status Anak (Jika Orang Tua Cerai)</label>
+                <select id="pf-custody">
+                  <option value="keduanya">Keduanya (Bersama)</option>
+                  <option value="ayah">Ikut Ayah</option>
+                  <option value="ibu">Ikut Ibu</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="pf-union-box" class="field" style="display:none;">
+            <div class="grid-3">
+              <div class="field" style="margin-bottom:0;">
+                <label for="pf-union-status">Status Pernikahan</label>
+                <select id="pf-union-status">
+                  <option value="menikah">Menikah</option>
+                  <option value="cerai">Cerai</option>
+                  <option value="wafat">Wafat</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="pf-union-start">Tanggal Menikah</label>
+                <input id="pf-union-start" type="date" />
+              </div>
+              <div class="field" id="pf-union-end-wrap" style="margin-bottom:0;display:none;">
+                <label for="pf-union-end">Tanggal Cerai / Selesai</label>
+                <input id="pf-union-end" type="date" />
+              </div>
+            </div>
           </div>
 
           <div class="field" style="display:flex; align-items:center; gap:8px;">
@@ -406,7 +439,7 @@
           <div class="grid-2">
             <div class="field">
               <label for="pf-birthDate">Tanggal / Tahun Lahir</label>
-              <input id="pf-birthDate" type="text" placeholder="1965-04-12 atau ~1940" />
+              <input id="pf-birthDate" type="date" />
             </div>
             <div class="field">
               <label for="pf-birthPlace">Tempat Lahir</label>
@@ -427,7 +460,7 @@
           <div id="pf-death-fields" class="grid-2" style="display:none;">
             <div class="field">
               <label for="pf-deathDate">Tanggal / Tahun Wafat</label>
-              <input id="pf-deathDate" type="text" placeholder="2020-08-19 atau 2020" />
+              <input id="pf-deathDate" type="date" />
             </div>
             <div class="field">
               <label for="pf-burialPlace">Lokasi Makam</label>
@@ -444,6 +477,50 @@
       <div class="modal-footer">
         <button id="btn-cancel-person-modal" class="btn">Batal</button>
         <button id="btn-save-person" class="btn btn-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Union / Pernikahan & Perceraian -->
+  <div id="union-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="union-modal-title">Status Pernikahan</h2>
+        <button id="btn-close-union-modal" class="btn btn-sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="uf-id" />
+        <div id="union-pair-label" class="alert alert-info"></div>
+        <div class="field">
+          <label for="uf-status">Status Hubungan</label>
+          <select id="uf-status">
+            <option value="menikah">Menikah (garis utuh, anak di tengah)</option>
+            <option value="cerai">Cerai (garis putus-putus)</option>
+            <option value="wafat">Wafat</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="uf-startDate">Tanggal Menikah</label>
+            <input id="uf-startDate" type="date" />
+          </div>
+          <div class="field" id="uf-end-wrap">
+            <label for="uf-endDate">Tanggal Cerai / Selesai</label>
+            <input id="uf-endDate" type="date" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="uf-notes">Catatan</label>
+          <textarea id="uf-notes" rows="2" placeholder="Catatan pernikahan atau perceraian (opsional)"></textarea>
+        </div>
+        <div id="uf-children-section" style="display:none;margin-top:12px;">
+          <h3 style="font-size:0.9rem;color:var(--primary);margin:0 0 8px;">Status Hak Asuh Anak (Saat Cerai)</h3>
+          <div id="uf-children-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-union-modal" class="btn">Batal</button>
+        <button id="btn-save-union" class="btn btn-primary">Simpan Status</button>
       </div>
     </div>
   </div>
