@@ -397,28 +397,28 @@
         { id: 'P_G2_2', fullName: 'Sri Wahyuni', nickname: 'Bu Sri', gender: 'P', birthDate: '1969-11-15', birthPlace: 'Klaten', isAlive: true, deathDate: '', burialPlace: '', title: 'Dra.', clan: '', parentSuffix: 'binti Darto', bio: 'Ibu dari Budi dan Rina.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
         { id: 'P_G2_3', fullName: 'Agus Wijaya', nickname: 'Om Agus', gender: 'L', birthDate: '1970-02-18', birthPlace: 'Sleman', isAlive: true, deathDate: '', burialPlace: '', title: '', clan: '', parentSuffix: 'bin Ahmad', bio: 'Adik kandung Pak Hendra (Paman).', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
         // Generasi 3 (Kakek & Nenek)
-        { id: 'P_G3_1', fullName: 'Ahmad Wijaya', nickname: 'Mbah Ahmad', gender: 'L', birthDate: '~1938', birthPlace: 'Bantul', isAlive: false, deathDate: '2014-08-19', burialPlace: 'TPU Imogiri', title: 'H.', clan: '', parentSuffix: '', bio: 'Kakek dari garis ayah.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'P_G3_2', fullName: 'Siti Aminah', nickname: 'Mbah Siti', gender: 'P', birthDate: '1942', birthPlace: 'Sleman', isAlive: false, deathDate: '2021-01-05', burialPlace: 'TPU Imogiri', title: 'Hj.', clan: '', parentSuffix: '', bio: 'Nenek dari garis ayah.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'P_G3_3', fullName: 'Darto Suwarno', nickname: 'Mbah Darto', gender: 'L', birthDate: '1940', birthPlace: 'Klaten', isAlive: false, deathDate: '2010-05-11', burialPlace: 'Makam Klaten', title: '', clan: '', parentSuffix: '', bio: 'Kakek dari garis ibu.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'P_G3_1', fullName: 'Ahmad Wijaya', nickname: 'Mbah Ahmad', gender: 'L', birthDate: '1938-01-01', birthPlace: 'Bantul', isAlive: false, deathDate: '2014-08-19', burialPlace: 'TPU Imogiri', title: 'H.', clan: '', parentSuffix: '', bio: 'Kakek dari garis ayah.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'P_G3_2', fullName: 'Siti Aminah', nickname: 'Mbah Siti', gender: 'P', birthDate: '1942-05-10', birthPlace: 'Sleman', isAlive: false, deathDate: '2021-01-05', burialPlace: 'TPU Imogiri', title: 'Hj.', clan: '', parentSuffix: '', bio: 'Nenek dari garis ayah.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'P_G3_3', fullName: 'Darto Suwarno', nickname: 'Mbah Darto', gender: 'L', birthDate: '1940-03-15', birthPlace: 'Klaten', isAlive: false, deathDate: '2010-05-11', burialPlace: 'Makam Klaten', title: '', clan: '', parentSuffix: '', bio: 'Kakek dari garis ibu.', isUnknown: false, isRoot: false, updatedAt: now, updatedBy: by, deleted: false },
         { id: 'P_G3_4', fullName: 'Belum diketahui', nickname: '', gender: 'P', birthDate: '', birthPlace: '', isAlive: false, deathDate: '', burialPlace: '', title: '', clan: '', parentSuffix: '', bio: 'Data nenek dari garis ibu akan dilengkapi setelah bertanya kepada keluarga di Klaten.', isUnknown: true, isRoot: false, updatedAt: now, updatedBy: by, deleted: false }
       ];
 
       const parentChild = [
-        { id: 'PC_1', parentId: 'P_G2_1', childId: 'P_G1_1', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_2', parentId: 'P_G2_2', childId: 'P_G1_1', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_3', parentId: 'P_G2_1', childId: 'P_G1_2', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_4', parentId: 'P_G2_2', childId: 'P_G1_2', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_5', parentId: 'P_G3_1', childId: 'P_G2_1', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_6', parentId: 'P_G3_2', childId: 'P_G2_1', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_7', parentId: 'P_G3_1', childId: 'P_G2_3', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_8', parentId: 'P_G3_2', childId: 'P_G2_3', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_9', parentId: 'P_G3_3', childId: 'P_G2_2', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'PC_10', parentId: 'P_G3_4', childId: 'P_G2_2', relationType: 'kandung', updatedAt: now, updatedBy: by, deleted: false }
+        { id: 'PC_1', parentId: 'P_G2_1', childId: 'P_G1_1', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_2', parentId: 'P_G2_2', childId: 'P_G1_1', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_3', parentId: 'P_G2_1', childId: 'P_G1_2', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_4', parentId: 'P_G2_2', childId: 'P_G1_2', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_5', parentId: 'P_G3_1', childId: 'P_G2_1', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_6', parentId: 'P_G3_2', childId: 'P_G2_1', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_7', parentId: 'P_G3_1', childId: 'P_G2_3', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_8', parentId: 'P_G3_2', childId: 'P_G2_3', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_9', parentId: 'P_G3_3', childId: 'P_G2_2', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'PC_10', parentId: 'P_G3_4', childId: 'P_G2_2', relationType: 'kandung', custody: 'keduanya', updatedAt: now, updatedBy: by, deleted: false }
       ];
 
       const unions = [
         { id: 'U_1', partner1Id: 'P_G2_1', partner2Id: 'P_G2_2', status: 'menikah', startDate: '1992-06-14', endDate: '', notes: '', updatedAt: now, updatedBy: by, deleted: false },
-        { id: 'U_2', partner1Id: 'P_G3_1', partner2Id: 'P_G3_2', status: 'wafat', startDate: '1964', endDate: '2014', notes: '', updatedAt: now, updatedBy: by, deleted: false },
+        { id: 'U_2', partner1Id: 'P_G3_1', partner2Id: 'P_G3_2', status: 'wafat', startDate: '1964-04-20', endDate: '2014-08-19', notes: '', updatedAt: now, updatedBy: by, deleted: false },
         { id: 'U_3', partner1Id: 'P_G3_3', partner2Id: 'P_G3_4', status: 'wafat', startDate: '', endDate: '', notes: '', updatedAt: now, updatedBy: by, deleted: false }
       ];
 
